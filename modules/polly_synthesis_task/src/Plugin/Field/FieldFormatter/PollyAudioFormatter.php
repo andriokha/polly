@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\polly_media\Plugin\Field\FieldFormatter;
+namespace Drupal\polly_synthesis_task\Plugin\Field\FieldFormatter;
 
 use Drupal\Core\Field\Attribute\FieldFormatter;
 use Drupal\Core\Form\FormStateInterface;
@@ -13,6 +13,8 @@ use Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface;
  * Provides a basic Polly media formatter.
  *
  * It uses an audio element and lets the browser handle controls.
+ *
+ * @todo Move to Polly Synthesis Task.
  */
 #[FieldFormatter(
   id: self::PLUGIN_ID,
@@ -22,14 +24,14 @@ use Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface;
   ],
   weight: 20,
 )]
-class PollyMediaFormatter extends PollyMediaFormatterBase {
+class PollyAudioFormatter extends PollyAudioFormatterBase {
 
   /**
    * The plugin ID.
    *
    * @var string
    */
-  public const PLUGIN_ID = 'polly_media';
+  public const PLUGIN_ID = 'polly_synthesis_task_audio';
 
   /**
    * {@inheritdoc}
@@ -76,7 +78,7 @@ class PollyMediaFormatter extends PollyMediaFormatterBase {
   protected function viewCompleted(SynthesisTaskInterface $task): array {
     return [
       '#type' => 'component',
-      '#component' => 'polly_media:audio-custom',
+      '#component' => 'polly_synthesis_task:audio-custom',
       '#props' => [
         'url' => $task->getOutputUri(),
         'type' => $task->getOutputMimeType(),

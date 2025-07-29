@@ -1,6 +1,6 @@
 /**
  * @file
- * Provides JS functionality for the Polly Media module.
+ * Provides JS functionality for audio-custom component.
  */
 ((Drupal, once) => {
 

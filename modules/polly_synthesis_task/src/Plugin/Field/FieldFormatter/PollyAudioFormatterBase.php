@@ -2,25 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Drupal\polly_media\Plugin\Field\FieldFormatter;
+namespace Drupal\polly_synthesis_task\Plugin\Field\FieldFormatter;
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
+use Drupal\Core\Field\Plugin\Field\FieldType\EntityReferenceItemInterface;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\media\MediaInterface;
 use Drupal\polly\SynthesisTask\TaskStatus;
-use Drupal\polly_media\Plugin\media\Source\SynthesisTask;
 use Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use function Aws\map;
+use function iter\toArray;
 
 /**
- * Provides a base for Polly media formatters.
+ * Provides a base for Polly audio formatters.
  *
  * @extends \Drupal\Core\Field\FormatterBase<\Drupal\Core\Field\EntityReferenceFieldItemListInterface>
  */
-abstract class PollyMediaFormatterBase extends FormatterBase {
+abstract class PollyAudioFormatterBase extends FormatterBase {
 
   protected AccountInterface $account;
 
@@ -70,42 +71,20 @@ abstract class PollyMediaFormatterBase extends FormatterBase {
   /**
    * {@inheritdoc}
    *
-   * @param \Drupal\Core\Field\EntityReferenceFieldItemListInterface<\Drupal\media\MediaInterface> $items
+   * @param string $langcode
+   * @param \Drupal\Core\Field\EntityReferenceFieldItemListInterface<\Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface> $items
    */
   public function viewElements(FieldItemListInterface $items, $langcode): array {
-    $elements = [];
-
-    $entity = $items->getEntity();
-    assert($entity instanceof MediaInterface);
-
-    // It's possible the task was deleted.
-    $task = $this->getTask($entity);
-    if (!$task) {
-      return $elements;
-    }
-
-    if ($task->getStatus() !== TaskStatus::Completed) {
-      $build = $this->viewNotCompleted($task);
-    }
-    else {
-      $build = $this->viewCompleted($task);
-    }
-    return [$build];
-  }
-
-  /**
-   * Returns a task from a media entity.
-   *
-   * @param \Drupal\media\MediaInterface $media
-   *   The media entity.
-   *
-   * @return \Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface|null
-   *   The task, or NULL.
-   */
-  protected function getTask(MediaInterface $media): ?SynthesisTaskInterface {
-    $source = $media->getSource();
-    assert($source instanceof SynthesisTask);
-    return $source->getTask($media);
+    return toArray(map($items, function (EntityReferenceItemInterface $item): array {
+      $task = $item->entity;
+      assert($task instanceof SynthesisTaskInterface);
+      if ($task->getStatus() !== TaskStatus::Completed) {
+        return $this->viewNotCompleted($task);
+      }
+      else {
+        return $this->viewCompleted($task);
+      }
+    }));
   }
 
   /**
