@@ -25,7 +25,7 @@ use Drupal\file\Plugin\Field\FieldFormatter\FileMediaFormatterInterface;
   ],
   weight: 20,
 )]
-final class FileAudioCustomFormatter extends EntityReferenceFormatterBase implements FileMediaFormatterInterface {
+class FileAudioCustomFormatter extends EntityReferenceFormatterBase implements FileMediaFormatterInterface {
 
   /**
    * The plugin ID.
@@ -44,17 +44,30 @@ final class FileAudioCustomFormatter extends EntityReferenceFormatterBase implem
       assert($file instanceof FileInterface);
       $mime_type = $file->getMimeType();
       if ($mime_type !== NULL && static::mimeTypeApplies($mime_type)) {
-        $element[] = [
-          '#type' => 'component',
-          '#component' => 'polly_synthesis_task:audio-custom',
-          '#props' => [
-            'url' => $file->createFileUrl(),
-            'type' => $mime_type,
-          ],
-        ];
+        $element[] = $this->viewFile($file);
       }
     }
     return $element;
+  }
+
+  /**
+   * Returns a render array for the file.
+   *
+   * @param \Drupal\file\FileInterface $file
+   *   The file.
+   *
+   * @return array
+   *   The render array.
+   */
+  protected function viewFile(FileInterface $file): array {
+    return [
+      '#type' => 'component',
+      '#component' => 'polly_synthesis_task:audio-custom',
+      '#props' => [
+        'url' => $file->createFileUrl(),
+        'type' => $file->getMimeType(),
+      ],
+    ];
   }
 
   /**
