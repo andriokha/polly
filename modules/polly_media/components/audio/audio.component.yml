@@ -1,0 +1,20 @@
+name: Audio
+props:
+  type: object
+  properties:
+    url:
+      type: string
+      title: Audio URL
+    type:
+      type: string
+      title: Audio source type attribute
+    controls:
+      type: boolean
+      title: Controls
+      description: ADD DESC
+      default: true
+    controlsList:
+      type: array
+      items:
+        type: string
+      default: []

@@ -1,0 +1,5 @@
+polly.settings:
+  title: Polly
+  description: Configure your use of Amazon Polly text-to-speech.
+  parent: aws.overview
+  route_name: polly.settings

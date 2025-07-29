@@ -1,0 +1,9 @@
+polly.aws.overview:
+  route_name: aws.overview
+  title: Profiles
+  base_route: aws.overview
+  weight: -10
+polly.settings:
+  route_name: polly.settings
+  title: Polly
+  base_route: aws.overview

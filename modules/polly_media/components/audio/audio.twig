@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * Default theme implementation for an audio.
+ *
+ * Available variables:
+ * - controls: a boolean indicating whether to show controls;
+ * - controlsList: an array of values for the controlslist attribute;
+ * - url: the source URL;
+ * - type: the source type attribute.
+ *
+ * @ingroup themeable
+ */
+#}
+{% set attributes = create_attribute({controls, controlslist: controlsList}) %}
+<audio{{ attributes }}>
+  <source src="{{ url }}" type="{{ type }}">
+</audio>

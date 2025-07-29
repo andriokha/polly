@@ -1,0 +1,12 @@
+'$schema': 'https://git.drupalcode.org/project/drupal/-/raw/10.1.x/core/modules/sdc/src/metadata.schema.json'
+name: Audio player (custom)
+props:
+  type: object
+  properties:
+    url:
+      type: string
+      title: Audio URL
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once

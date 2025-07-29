@@ -1,0 +1,9 @@
+admin-settings:
+  css:
+    component:
+      css/polly.admin.css: {}
+  js:
+    js/polly.admin.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

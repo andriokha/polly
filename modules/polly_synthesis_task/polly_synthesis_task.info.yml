@@ -1,0 +1,7 @@
+name: Polly Synthesis Task
+type: module
+description: 'Provides an entity type for storing Amazon Polly synthesis tasks'
+core_version_requirement: ^10.3 || ^11
+package: Amazon Polly
+dependencies:
+  - 'polly:polly'

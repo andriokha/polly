@@ -1,0 +1,13 @@
+[data-drupal-selector^="edit-preferred-voices-"] .form-type--radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+[for^="edit-preferred-voices-"].form-item__label {
+  margin-bottom: 0;
+}
+
+.polly-voice-demo {
+  display: inline-block;
+}

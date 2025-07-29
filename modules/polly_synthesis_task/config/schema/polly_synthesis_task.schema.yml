@@ -1,0 +1,7 @@
+polly_synthesis_task.settings:
+  type: config_object
+  label: Polly Synthesis Task settings
+  mapping:
+    auto_delete_s3_object:
+      type: boolean
+      label: Whether to automatically delete S3 objects at the same time as the corresponding synthesis task entity.

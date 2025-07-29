@@ -1,0 +1,4 @@
+view polly speech synthesis task status:
+  title: View Polly speech synthesis task status
+  description: Allows the user to see the state of incomplete speech synthesis tasks.
+

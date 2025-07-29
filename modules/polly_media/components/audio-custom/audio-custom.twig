@@ -1,0 +1,33 @@
+{#
+/**
+ * @file
+ * Default theme implementation for an audio-custom.
+ *
+ * Available variables:
+ * - url: the source URL;
+ * - type: the source type attribute.
+ *
+ * @ingroup themeable
+ */
+#}
+<div data-polly-audio-custom>
+  {# Support non-JS users. #}
+  <noscript>
+    <audio>
+      <source src="{{ url }}" type="{{ type }}" controls>
+    </audio>
+  </noscript>
+
+  {# Add the audio element without controls for JS use. #}
+  <audio data-polly-audio-custom-audio>
+    <source src="{{ url }}" type="{{ type }}">
+  </audio>
+
+  {# Add the controls. #}
+  <div>
+    <button data-polly-audio-custom-play-pause="play">Play/pause</button>
+    <button data-polly-audio-custom-play>Play</button>
+    <button data-polly-audio-custom-pause>Pause</button>
+    <span data-polly-audio-custom-duration></span>
+  </div>
+</div>

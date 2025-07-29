@@ -1,0 +1,7 @@
+administer polly:
+  title: Configure Amazon Polly
+  restrict access: true
+
+use polly speech synthesis:
+  title: Use Amazon Polly speech synthesis
+  restrict access: true

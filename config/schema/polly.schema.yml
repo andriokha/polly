@@ -1,0 +1,67 @@
+# Schema for the configuration files of the Polly module.
+polly.settings:
+  type: config_object
+  label: 'Polly settings'
+  mapping:
+    defaults:
+      type: mapping
+      label: Default settings
+      mapping:
+        engine:
+          type: string
+          label: 'Default engine'
+          constraints:
+            Choice:
+              choices:
+                - standard
+                - neural
+                - long-form
+                - generative
+        output_format:
+          type: string
+          label: Output format
+          constraints:
+            Choice:
+              choices:
+                - json
+                - mp3
+                - ogg_vorbis
+                - pcm
+        s3_bucket:
+          type: string
+          label: Default S3 bucket
+        s3_key_prefix:
+          type: string
+          label: Default S3 key prefix
+    preferred_voices:
+      type: mapping
+      label: Preferred voices for different engines
+      mapping:
+        standard:
+          type: polly.preferred_voices
+          label: Preferred voices for the default engine
+        neural:
+          type: polly.preferred_voices
+          label: Preferred voices for the neural engine
+        long-form:
+          type: polly.preferred_voices
+          label: Preferred voices for the long-form engine
+        generative:
+          type: polly.preferred_voices
+          label: Preferred voices for the generative engine
+    preferred_countries:
+      type: sequence
+      label: 'Preferred countries for multi-country languages'
+      sequence:
+        type: sequence
+        label: Country preferences for language
+        sequence:
+          type: string
+          label: Long language code
+
+polly.preferred_voices:
+  type: sequence
+  label: 'Preferred voices for multi-voice languages'
+  sequence:
+    type: string
+    label: Voice ID

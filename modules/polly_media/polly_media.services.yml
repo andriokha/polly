@@ -1,0 +1,12 @@
+services:
+  _defaults:
+    autoconfigure: true
+    autowire: true
+
+  logger.channel.polly_media:
+    parent: logger.channel_base
+    arguments: ['polly_media']
+
+  Drupal\polly_media\TaskMediaFactory: {}
+
+  Drupal\polly_media\EventSubscriber\PollyMediaSubscriber: {}

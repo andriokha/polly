@@ -1,0 +1,14 @@
+polly.settings:
+  path: '/admin/config/services/aws/polly'
+  defaults:
+    _title: 'Amazon Polly'
+    _form: 'Drupal\polly\Form\SettingsForm'
+  requirements:
+    _permission: 'administer polly'
+polly.synthesize.callback:
+  path: '/polly/synthesize'
+  defaults:
+    _controller: Drupal\polly\Controller\SynthesizeSpeechController::synthesizeSpeech
+  methods: [POST]
+  requirements:
+    _permission: 'administer polly'

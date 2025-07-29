@@ -1,0 +1,16 @@
+field.widget.third_party.polly_media:
+  type: mapping
+  mapping:
+    allow_synthesis:
+      type: bool
+      label: Whether to support speech synthesis to populate the field.
+    view_mode:
+      type: string
+      label: The view mode to render the parent entity in for speech synthesis.
+    media_bundle:
+      type: string
+      label: The media bundle to create with speech synthesis.
+
+media.source.polly:
+  type: media.source.field_aware
+  label: 'Polly Media source settings'

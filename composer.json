@@ -1,0 +1,10 @@
+{
+    "name": "drupal/polly",
+    "type": "drupal-module",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "drupal/aws": "^2.0",
+        "nikic/iter": "^2.4"
+    }
+}
+

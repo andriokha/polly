@@ -1,0 +1,3 @@
+administer polly_synthesis_task entities:
+  title: Administer Amazon Polly speech synthesis tasks
+  restrict access: true
