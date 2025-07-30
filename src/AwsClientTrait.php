@@ -72,7 +72,7 @@ trait AwsClientTrait {
    *   The service to check.
    */
   private function hasAwsClient(string $service): bool {
-    return $this->awsClientFactory->getClient($service) === FALSE;
+    return $this->awsClientFactory->getClient($service) !== FALSE;
   }
 
   /**
