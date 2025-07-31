@@ -34,8 +34,10 @@ use function iter\toArrayWithKeys;
  *   terminology is a bit unclear and direct manipulation of language codes
  *   abounds.
  * @todo Enum gender.
+ * @todo Make the voice cache lifetime configurable.
+ * @todo Make it possible to load only the desired voices.
  */
-class VoiceManager {
+class VoiceManager implements VoiceManagerInterface {
 
   use AwsClientTrait;
   use StringTranslationTrait;
@@ -78,48 +80,21 @@ class VoiceManager {
   }
 
   /**
-   * Gets a voice by its ID.
-   *
-   * @param string $id
-   *   The voice ID.
-   *
-   * @return \Drupal\polly\Voice\Voice
-   *   The voice
-   *
-   * @throws \RuntimeException
-   *   If the voice doesn't exist.
+   * {@inheritdoc}
    */
   public function getVoice(string $id): Voice {
     return $this->getVoices()[$id] ?? throw new \RuntimeException("Voice '$id' doesn't exist.");
   }
 
   /**
-   * Selects a voice ID for the given criteria.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine $engine
-   *   The voice engine.
-   * @param string|null $gender
-   *   The preferred gender if any.
-   * @param string|null $langcode
-   *   The preferred langcode if any.
-   * @param mixed[] $context
-   *   The context array.
+   * {@inheritdoc}
    */
   public function selectVoiceId(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL, array $context = []): string {
     return $this->selectVoice($engine, $gender, $langcode, $context)->getId();
   }
 
   /**
-   * Selects a voice based on the arguments.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine $engine
-   *   The voice engine.
-   * @param string|null $gender
-   *   The preferred gender if any.
-   * @param string|null $langcode
-   *   The preferred langcode if any.
-   * @param mixed[] $context
-   *   The context array.
+   * {@inheritdoc}
    */
   public function selectVoice(VoiceEngine $engine, ?string $gender = null, ?string $langcode = NULL, array $context = []): Voice {
     $event = new GetVoiceEvent($engine, $gender, $langcode, $context);
@@ -156,17 +131,7 @@ class VoiceManager {
   }
 
   /**
-   * Gets all voices that match the criteria.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine $engine
-   *   The voice engine.
-   * @param string|null $gender
-   *   The preferred gender if any.
-   * @param string|null $langcode
-   *   The preferred langcode if any.
-   *
-   * @return array<string, \Drupal\polly\Voice\Voice>
-   *   An associative array of voices keyed by ID.
+   * {@inheritdoc}
    */
   public function selectVoices(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL): array {
     if (!$langcode) {
@@ -182,17 +147,7 @@ class VoiceManager {
   }
 
   /**
-   * Gets the IDs of voices matching the criteria.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine $engine
-   *   The voice engine.
-   * @param string|null $gender
-   *   The preferred gender if any.
-   * @param string|null $langcode
-   *   The preferred langcode if any.
-   *
-   * @return list<string>
-   *   An indexed array of voice IDs.
+   * {@inheritdoc}
    */
   public function selectVoiceIds(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL): array {
     // @phpstan-ignore return.type
@@ -200,18 +155,7 @@ class VoiceManager {
   }
 
   /**
-   * Gets all voices, optionally filtered by engine.
-   *
-   * @param ?\Drupal\polly\Voice\VoiceEngine $engine
-   *   The engine to filter by.
-   *
-   * @return array<string, \Drupal\polly\Voice\Voice>
-   *
-   * @throws \Aws\Exception\AwsException
-   *   On error
-   *
-   * @todo Make the voice cache lifetime configurable.
-   * @todo Make it possible to load only the desired voices.
+   * {@inheritdoc}
    */
   public function getVoices(?VoiceEngine $engine = NULL): array {
     if (!$this->voices) {
@@ -237,13 +181,7 @@ class VoiceManager {
   }
 
   /**
-   * Returns a list of all languages supported by Polly.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine|null $engine
-   *   An optional engine to filter the results by.
-   *
-   * @return list<string>
-   *   An indexed array of languages.
+   * {@inheritdoc}
    */
   public function getAllLanguages(?VoiceEngine $engine = NULL): array {
     $languages = map(method('getAllLanguageCodes'), $this->getVoices($engine));
@@ -255,15 +193,7 @@ class VoiceManager {
   }
 
   /**
-   * Gets the preferred long langcode from a short one.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine $engine
-   *   The engine being used.
-   * @param string $short_langcode
-   *   The short language code.
-   *
-   * @return string|null
-   *   The long langcode if there's a preference; NULL otherwise.
+   * {@inheritdoc}
    */
   public function getPreferredLongLangcode(VoiceEngine $engine, string $short_langcode): ?string {
     $preferred_countries = $this->getConfig()->get("preferred_countries.$short_langcode");
@@ -287,13 +217,7 @@ class VoiceManager {
   }
 
   /**
-   * Returns a list of all (usally long) language codes supported by Polly.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine|null $engine
-   *   An optional engine to filter the results by.
-   *
-   * @return list<string>
-   *   An indexed array of language codes.
+   * {@inheritdoc}
    */
   public function getAllLanguageCodes(?VoiceEngine $engine = NULL): array {
     $languages = map(method('getAllLanguageCodes'), $this->getVoices($engine));
@@ -304,13 +228,7 @@ class VoiceManager {
   }
 
   /**
-   * Returns a list language names.
-   *
-   * @param \Drupal\polly\Voice\VoiceEngine|null $engine
-   *   If passed, only languages that are supported by the engine will be
-   *   returned.
-   *
-   * @return array<string, string|\Stringable>
+   * {@inheritdoc}
    */
   public function getAllLanguageNames(?VoiceEngine $engine = NULL): array {
     $language_names = array_map(index(0), $this->languageManager->getStandardLanguageList());
@@ -323,10 +241,7 @@ class VoiceManager {
   }
 
   /**
-   * Returns a list of country names.
-   *
-   * @return array<string, string|\Stringable>
-   *   The country names keyed by country code.
+   * {@inheritdoc}
    */
   public function getAllCountryNames(): array {
     return $this->countryManager->getList() + [

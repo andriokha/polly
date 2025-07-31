@@ -11,7 +11,7 @@ use Drupal\polly\EntityRenderer;
 use Drupal\polly\Event\OptionsEvent;
 use Drupal\polly\HtmlProcessor;
 use Drupal\polly\Voice\VoiceEngine;
-use Drupal\polly\Voice\VoiceManager;
+use Drupal\polly\Voice\VoiceManagerInterface;
 use Drupal\ssml\Processor;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
@@ -29,7 +29,7 @@ class TaskSynthesizer {
     protected readonly HtmlProcessor $htmlProcessor,
     protected readonly ?Processor $ssml,
     protected readonly SynthesisTaskManager $taskManager,
-    protected readonly VoiceManager $voiceManager,
+    protected readonly VoiceManagerInterface $voiceManager,
   ) {}
 
   /**

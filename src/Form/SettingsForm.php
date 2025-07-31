@@ -17,7 +17,7 @@ use Drupal\Core\Url;
 use Drupal\polly\AwsClientTrait;
 use Drupal\polly\Voice\VoiceEngine;
 use Drupal\polly\Voice\Voice;
-use Drupal\polly\Voice\VoiceManager;
+use Drupal\polly\Voice\VoiceManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -34,7 +34,7 @@ final class SettingsForm extends ConfigFormBase {
   /**
    * Creates the form.
    *
-   * @param \Drupal\polly\Voice\VoiceManager $voiceManager
+   * @param \Drupal\polly\Voice\VoiceManagerInterface $voiceManager
    *   The voice manager.
    * @param \Drupal\aws\AwsClientFactoryInterface $client_factory
    *   The client factory.
@@ -44,7 +44,7 @@ final class SettingsForm extends ConfigFormBase {
    *   The typed config manager.
    */
   public function __construct(
-    protected readonly VoiceManager $voiceManager,
+    protected readonly VoiceManagerInterface $voiceManager,
     #[Autowire(service: 'aws.client_factory')]
     AwsClientFactoryInterface $client_factory,
     ConfigFactoryInterface $config_factory,

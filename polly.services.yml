@@ -12,7 +12,8 @@ services:
 
   Drupal\polly\HtmlProcessor: {}
 
-  Drupal\polly\Voice\VoiceManager:
+  Drupal\polly\Voice\VoiceManagerInterface:
+    class: Drupal\polly\Voice\VoiceManager
     arguments:
       $expirableFactory: '@keyvalue.expirable'
       $client_factory: '@aws.client_factory'
