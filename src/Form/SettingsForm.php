@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Drupal\polly\Form;
 
+use Drupal\aws\AwsClientFactoryInterface;
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\ConfigTarget;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+use Drupal\Core\Url;
+use Drupal\polly\AwsClientTrait;
 use Drupal\polly\Voice\VoiceEngine;
 use Drupal\polly\Voice\Voice;
 use Drupal\polly\Voice\VoiceManager;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Configure Polly settings for this site.
@@ -22,7 +28,31 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class SettingsForm extends ConfigFormBase {
 
-  protected readonly VoiceManager $voiceManager;
+  use AutowireTrait;
+  use AwsClientTrait;
+
+  /**
+   * Creates the form.
+   *
+   * @param \Drupal\polly\Voice\VoiceManager $voiceManager
+   *   The voice manager.
+   * @param \Drupal\aws\AwsClientFactoryInterface $client_factory
+   *   The client factory.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
+   */
+  public function __construct(
+    protected readonly VoiceManager $voiceManager,
+    #[Autowire(service: 'aws.client_factory')]
+    AwsClientFactoryInterface $client_factory,
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typedConfigManager,
+  ) {
+    parent::__construct($config_factory, $typedConfigManager);
+    $this->setAwsClientFactory($client_factory);
+  }
 
   /**
    * Default demo text keyed by language code.
@@ -33,15 +63,6 @@ final class SettingsForm extends ConfigFormBase {
     'en' => 'Please call Stella. Ask her to bring these things with her from the store: Six spoons of fresh snow peas, five thick slabs of blue cheese, and maybe a snack for her brother Bob.',
     'es' => 'El Viento del Norte y el Sol discutían por saber quién era el más fuerte de los dos. Mientras discutían, se acercó un viajero cubierto en un cálido abrigo.',
   ];
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container) {
-    $form = parent::create($container);
-    $form->voiceManager = $container->get(VoiceManager::class);
-    return $form;
-  }
 
   /**
    * {@inheritdoc}
@@ -295,6 +316,13 @@ final class SettingsForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $form = parent::buildForm($form, $form_state);
     $this->addDefaultsForm($form);
+    if (!$this->hasPollyClient()) {
+      $context = [':link' => Url::fromRoute('aws.overview')->toString()];
+      $this->messenger()
+        ->addWarning($this->t('You need to <a href=":link">configure an AWS profile</a> before you can configure Polly voices.', $context));
+      return $form;
+    }
+
     $this->addPreferredCountriesForm($form);
     $this->addPreferredVoicesForm($form);
     return $form;

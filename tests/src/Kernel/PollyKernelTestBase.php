@@ -9,6 +9,7 @@ use Aws\S3\S3Client;
 use Drupal\aws\AwsClientFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use Prophecy\Argument;
 use Prophecy\Prophecy\ObjectProphecy;
 use Psr\Log\LoggerInterface;
 
@@ -65,18 +66,33 @@ class PollyKernelTestBase extends EntityKernelTestBase {
   protected array $loggers;
 
   /**
+   * Whether to override the AWS client factory service with a mock.
+   *
+   * @var bool
+   */
+  protected static bool $mockClientFactory = TRUE;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
     $this->installConfig('polly');
+
     $this->s3Client = $this->prophesize(S3Client::class);
     $this->pollyClient = $this->prophesize(PollyClient::class);
-    $this->clientFactory = $this->prophesizeService('aws.client_factory', AwsClientFactoryInterface::class);
+    $this->clientFactory = $this->prophesize( AwsClientFactoryInterface::class);
     $this->clientFactory->getClient('s3')->willReturn($this->s3Client->reveal());
     $this->clientFactory->getClient('polly')->willReturn($this->pollyClient->reveal());
+    if (static::$mockClientFactory) {
+      $this->container->set('aws.client_factory', $this->clientFactory->reveal());
+    }
+
     $this->loggerFactory = $this->prophesizeService('logger.factory', LoggerChannelFactoryInterface::class);
     $this->loggers['polly'] = $this->prophesizeLogger('polly');
+    // Provide a stub for other loggers.
+    $this->loggerFactory->get(Argument::any())->
+      willReturn($this->prophesize(LoggerInterface::class)->reveal());
   }
 
   /**
