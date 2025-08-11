@@ -6,6 +6,7 @@ namespace Drupal\polly\Form;
 
 use Drupal\aws\AwsClientFactoryInterface;
 use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\DependencyInjection\AutowireTrait;
@@ -254,22 +255,25 @@ final class SettingsForm extends ConfigFormBase {
       $countries = $this->voiceManager->getAllCountryNames();
       $long_langcode_labels = [];
       foreach ($voice_map as $long_langcode => $voices) {
-        $get_voice_label = fn (Voice $voice): array => [
-          '#markup' => (string) new FormattableMarkup('@id (@gender) ', [
-            '@id' => $voice->getId(),
-            '@gender' => $voice->getGender(),
-          ]),
-          [
-            '#type' => 'html_tag',
-            '#tag' => 'div',
-            '#attributes' => [
-              'class' => ['polly-voice-demo'],
-              'data-polly-engine' => $engine_id,
-              'data-polly-language' => $long_langcode,
-              'data-polly-voice' => $voice->getId(),
+        $get_voice_label = function (Voice $voice) use ($engine_id, $long_langcode): MarkupInterface {
+          $build = [
+            '#markup' => new FormattableMarkup('@id (@gender) ', [
+              '@id' => $voice->getId(),
+              '@gender' => $voice->getGender(),
+            ]),
+            [
+              '#type' => 'html_tag',
+              '#tag' => 'div',
+              '#attributes' => [
+                'class' => ['polly-voice-demo'],
+                'data-polly-engine' => $engine_id,
+                'data-polly-language' => $long_langcode,
+                'data-polly-voice' => $voice->getId(),
+              ]
             ]
-          ]
-        ];
+          ];
+          return \Drupal::service('renderer')->render($build);
+        };
 
         $pieces = explode('-', $long_langcode, 2);
         $label = $language_names[$pieces[0]] ?? $pieces[0];
