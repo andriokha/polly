@@ -182,19 +182,24 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
   public static function entityToSpeechElementValidate(array &$element, FormStateInterface &$form_state, array &$complete_form): void {
     // If the button was checked,
     if ($form_state->getValue($element['#parents'])) {
-      $form_state->setValue('polly_media_entity_to_speech', [
+      $form_state->set('polly_media_entity_to_speech', [
         $element['#field_name'],
         $element['#view_mode'],
         $element['#media_bundle']
       ]);
     }
+    // Clean up after ourselves: the checkbox value shouldn't be processed
+    // further.
+    $values = $form_state->getValues();
+    NestedArray::unsetValue($values, $element['#parents']);
+    $form_state->setValues($values);
   }
 
   /**
    * Form submit handler for forms with media widgets configured for synthesis.
    */
   protected function widgetFormSubmit(array &$form, FormStateInterface $form_state): void {
-    $entity_to_speech = $form_state->getValue('polly_media_entity_to_speech');
+    $entity_to_speech = $form_state->get('polly_media_entity_to_speech');
     if (!$entity_to_speech) {
       return;
     }
