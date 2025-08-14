@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\polly_media\Hook;
 
+use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
@@ -46,6 +47,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
   public function __construct(
     protected readonly AccountInterface $currentAccount,
     protected readonly EntityDisplayRepositoryInterface $entityDisplayRepository,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
     protected readonly TaskMediaFactory $mediaFactory,
     #[Autowire(service: 'logger.channel.polly_media')]
     protected readonly LoggerInterface $logger,
@@ -69,6 +71,9 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
     if ($field_definition->getFieldStorageDefinition()->getSetting('target_type') !== 'media') {
       return $element;
     }
+    if (!$this->getMediaBundleOptions()) {
+      return $element;
+    }
 
     $element['allow_synthesis'] = [
       '#type' => 'checkbox',
@@ -89,7 +94,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       '#type' => 'select',
       '#title' => $this->t("Media bundle"),
       '#description' => $this->t("Choose the bundle of the media entity that is created for speech synthesis. It can be different from the bundle created by the widget in normal operation."),
-      '#options' => array_map(method('label'), MediaType::loadMultiple()),
+      '#options' => $this->getMediaBundleOptions(),
       '#default_value' => $plugin->getThirdPartySetting('polly_media', 'media_bundle'),
     ];
 
@@ -240,6 +245,21 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
     $instance = \Drupal::classResolver(static::class);
     assert($instance instanceof static);
     $instance->widgetFormSubmit($form, $form_state);
+  }
+
+  /**
+   * Gets media bundles using the synthesis task source.
+   *
+   * @return array<string, string|\stringable>
+   *   An associative array of bundle labels keyed by ID.
+   */
+  protected function getMediaBundleOptions(): array {
+    $media_types = $this->entityTypeManager->getStorage('media_type')
+      ->getQuery()
+      ->condition('source', SynthesisTask::PLUGIN_ID)
+      ->execute();
+
+    return array_map(method('label'), MediaType::loadMultiple($media_types));
   }
 
 }
