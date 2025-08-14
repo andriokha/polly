@@ -30,6 +30,7 @@ use function iter\toArrayWithKeys;
  * as typically (but not always) passed to Polly synthesis calls. They consist
  * of ISO language and country identifiers. For example 'en-US' or 'pt-BR'.
  *
+ * @todo Use a cache bin like a normal person.
  * @todo I should create one or more classes to represent languages, my
  *   terminology is a bit unclear and direct manipulation of language codes
  *   abounds.

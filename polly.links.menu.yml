@@ -3,3 +3,9 @@ polly.settings:
   description: Configure your use of Amazon Polly text-to-speech.
   parent: aws.overview
   route_name: polly.settings
+
+polly.settings.lexicons:
+  title: Lexicons
+  description: Configure Amazon Polly lexicons.
+  parent: polly.settings
+  route_name: polly.settings.lexicons

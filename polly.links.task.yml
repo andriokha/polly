@@ -7,3 +7,13 @@ polly.settings:
   route_name: polly.settings
   title: Polly
   base_route: aws.overview
+
+polly.settings.general:
+  route_name: polly.settings
+  title: General
+  parent_id: polly.settings
+  weight: -10
+polly.setttings.lexicons:
+  route_name: polly.settings.lexicons
+  title: Lexicons
+  parent_id: polly.settings

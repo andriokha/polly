@@ -3,6 +3,8 @@ defaults:
   output_format: mp3
   s3_bucket: ''
   s3_key_prefix: ''
+api_cache_duration: 21600
+lexicons: {}
 preferred_countries:
   de:
     - de-DE

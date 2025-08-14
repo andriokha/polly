@@ -10,10 +10,12 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\polly\EntityRenderer;
 use Drupal\polly\Event\OptionsEvent;
 use Drupal\polly\HtmlProcessor;
+use Drupal\polly\Lexicon\LexiconManager;
 use Drupal\polly\Voice\VoiceEngine;
 use Drupal\polly\Voice\VoiceManagerInterface;
 use Drupal\ssml\Processor;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use function \iter\func\method;
 
 /**
  * Provides methods for synthesizing speech tasks.
@@ -27,6 +29,7 @@ class TaskSynthesizer {
     protected readonly EntityRenderer $entityRenderer,
     protected readonly EventDispatcherInterface $eventDispatcher,
     protected readonly HtmlProcessor $htmlProcessor,
+    protected readonly LexiconManager $lexiconManager,
     protected readonly ?Processor $ssml,
     protected readonly SynthesisTaskManager $taskManager,
     protected readonly VoiceManagerInterface $voiceManager,
@@ -157,15 +160,19 @@ class TaskSynthesizer {
 
     $options['Text'] = $text;
 
+    if (!isset($options['LexiconNames'])) {
+      $lexicons = $this->lexiconManager->getActiveLexicons($langcode);
+      if ($lexicons) {
+        $options['LexiconNames'] = array_map(method('getName'), $lexicons);
+      }
+    }
+
     $event = new OptionsEvent($options, $context);
     $this->eventDispatcher->dispatch($event);
     $options = $event->options;
 
     // Normalize for hashing.
     asort($options);
-    if (!empty($options['LexiconNames'])) {
-      sort($options['LexiconNames']);
-    }
     if (!empty($options['SpeechMarkTypes'])) {
       sort($options['SpeechMarkTypes']);
     }

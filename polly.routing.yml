@@ -5,6 +5,15 @@ polly.settings:
     _form: 'Drupal\polly\Form\SettingsForm'
   requirements:
     _permission: 'administer polly'
+
+polly.settings.lexicons:
+  path: '/admin/config/services/aws/polly/lexicons'
+  defaults:
+    _title: 'Amazon Polly lexicons'
+    _form: Drupal\polly\Form\LexiconSettingsForm
+  requirements:
+    _permission: 'administer polly'
+
 polly.synthesize.callback:
   path: '/polly/synthesize'
   defaults:

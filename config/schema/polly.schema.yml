@@ -33,6 +33,23 @@ polly.settings:
         s3_key_prefix:
           type: string
           label: Default S3 key prefix
+    api_cache_duration:
+      type: integer
+      label: The API cache duration in seconds.
+    lexicons:
+      type: sequence
+      label: Lexicon settings
+      sequence:
+        type: sequence
+        label: The lexicons enabled for this language.
+        sequence:
+          type: string
+          label: The lexicon name.
+          constraints:
+            Regex:
+              # @see https://docs.aws.amazon.com/polly/latest/dg/API_Lexicon.html
+              pattern: '/^[0-9A-Za-z]{1,20}$/'
+              message: "The lexicon name is invalid."
     preferred_voices:
       type: mapping
       label: Preferred voices for different engines

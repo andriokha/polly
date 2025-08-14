@@ -7,3 +7,10 @@ admin-settings:
   dependencies:
     - core/drupal
     - core/once
+
+admin-settings-lexicons:
+  js:
+    js/polly.admin.lexicons.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

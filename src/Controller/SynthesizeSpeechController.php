@@ -7,11 +7,13 @@ namespace Drupal\polly\Controller;
 use Drupal\aws\AwsClientFactoryInterface;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\polly\AwsClientTrait;
+use Drupal\polly\Lexicon\LexiconManager;
 use Drupal\polly\Voice\VoiceEngine;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use iter\func\method;
 
 /**
  * Synthesizes speech on demand.
@@ -22,9 +24,18 @@ class SynthesizeSpeechController extends ControllerBase {
 
   use AwsClientTrait;
 
+  /**
+   * Creates the controller.
+   *
+   * @param \Drupal\aws\AwsClientFactoryInterface $client_factory
+   *   The AWS client factory.
+   * @param \Drupal\polly\Lexicon\LexiconManager $lexiconManager
+   *   The lexicon manager.
+   */
   public function __construct(
     #[Autowire(service: 'aws.client_factory')]
     AwsClientFactoryInterface $client_factory,
+    protected readonly LexiconManager $lexiconManager,
   ) {
     $this->setAwsClientFactory($client_factory);
   }
@@ -55,15 +66,23 @@ class SynthesizeSpeechController extends ControllerBase {
       throw new ServiceUnavailableHttpException(NULL, $e->getMessage(), $e);
     }
 
-    $result = $client->synthesizeSpeech([
+    $options = [
       'Engine' => $engine,
       'LanguageCode' => $language_code,
       'OutputFormat' => 'mp3',
       'Text' => $text,
       'TextType' => 'text',
       'VoiceId' => $voice_id,
-    ]);
-    return new Response($result->get('AudioStream')->getContents(), 200, ['Content-Type' => 'audio/mpeg']);
+    ];
+
+    if ($lexicons = $this->lexiconManager->getActiveLexicons($language_code)) {
+      $options['LexiconNames'] = array_map(method('getName'), $lexicons);
+    }
+
+    $content = $client->synthesizeSpeech($options)
+      ->get('AudioStream')
+      ->getContents();
+    return new Response($content, 200, ['Content-Type' => 'audio/mpeg']);
   }
 
 }

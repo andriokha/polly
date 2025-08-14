@@ -25,23 +25,28 @@ class SettingsFormTest extends PollyKernelTestBase {
     $request = Request::create('/admin/config/services/aws/polly');
     $response = $http_kernel->handle($request);
     $this->assertEquals(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+
+    $request = Request::create('/admin/config/services/aws/polly/lexicons');
+    $response = $http_kernel->handle($request);
+    $this->assertEquals(Response::HTTP_FORBIDDEN, $response->getStatusCode());
   }
 
   /**
    * Confirm access is allowed for admin users, and that a message is shown
-   *
-   * @return void
-   * @throws \Drupal\Core\Entity\EntityStorageException
    */
   public function testSettingsFormNoClient(): void {
     $this->drupalSetUpCurrentUser([], ['administer polly']);
     $http_kernel = $this->container->get('http_kernel');
 
     $request = Request::create('/admin/config/services/aws/polly');
-
     $response = $http_kernel->handle($request);
     $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
     $this->assertStringContainsString('before you can configure Polly voices', $response->getContent());
+
+    $request = Request::create('/admin/config/services/aws/polly/lexicons');
+    $response = $http_kernel->handle($request);
+    $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
+    $this->assertStringContainsString('before you can configure Polly lexicons', $response->getContent());
   }
 
 }

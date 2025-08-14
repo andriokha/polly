@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * @file
+ * Hooks and helper functions for the Polly module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\polly\Hook\Help;
+
+/**
+ * Implements hook_help().
+ */
+#[LegacyHook]
+function polly_help($route_name, RouteMatchInterface $route_match): string|array|null {
+  $help = \Drupal::classResolver(Help::class);
+  assert($help instanceof Help);
+  return $help->help($route_name, $route_match);
+}
