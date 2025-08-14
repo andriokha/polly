@@ -9,7 +9,6 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\polly\EntityRenderer;
 use Drupal\polly\SynthesisTask\SynthesisTaskManager;
 use Drupal\polly\SynthesisTask\TaskSynthesizer;
-use Drupal\polly_synthesis_task\Entity\Handler\SynthesisTaskStorage;
 use Drupal\polly_synthesis_task\Entity\Handler\SynthesisTaskStorageInterface;
 use Drupal\polly_synthesis_task\Entity\SynthesisTask;
 use Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface;
@@ -48,6 +47,11 @@ class TaskFactory {
    *   Additional request options.
    * @param array<mixed> $context
    *   The context array.
+   *
+   * @throws \RuntimeException
+   *   If the client can't be found
+   * @throws \Aws\Exception\AwsException
+   *   On API error.
    */
   public function textToTask(string $text, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
     $options = $this->taskSynthesizer->requestOptions($text, $langcode, $gender, $options, $context);
@@ -67,6 +71,11 @@ class TaskFactory {
    *   Additional request options.
    * @param array<mixed> $context
    *   The context array.
+   *
+   * @throws \RuntimeException
+   *   If the client can't be found
+   * @throws \Aws\Exception\AwsException
+   *   On API error.
    */
   public function htmlToTask(string $html, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
     $options = $this->taskSynthesizer->htmlRequestOptions($html, $langcode, $gender, $options, $context);
@@ -88,6 +97,11 @@ class TaskFactory {
    *   Additional request options.
    * @param array<mixed> $context
    *   The context array.
+   *
+   * @throws \RuntimeException
+   *   If the client can't be found
+   * @throws \Aws\Exception\AwsException
+   *   On API error.
    */
   public function entityToTask(EntityInterface $entity, string $view_mode, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], $context = []): SynthesisTaskInterface {
     $html = $this->entityRenderer->render($entity, $view_mode, $langcode);

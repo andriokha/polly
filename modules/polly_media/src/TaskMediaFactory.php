@@ -47,7 +47,10 @@ class TaskMediaFactory {
    * @param array<mixed> $context
    *   The context array.
    *
-   * @return \Drupal\media\MediaInterface
+   * @throws \RuntimeException
+   *   If the client can't be found
+   * @throws \Aws\Exception\AwsException
+   *   On API error.
    */
   public function textToMedia(string $text, string $bundle, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): MediaInterface {
     $task = $this->factory->textToTask($text, $langcode, $gender, $options, $context);
@@ -71,6 +74,11 @@ class TaskMediaFactory {
    *   Additional request options.
    * @param array<mixed> $context
    *   The context array.
+   *
+   * @throws \RuntimeException
+   *   If the client can't be found
+   * @throws \Aws\Exception\AwsException
+   *   On API error.
    */
   public function entityToMedia(EntityInterface $entity, string $view_mode, string $media_bundle, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): MediaInterface {
     $task = $this->factory->entityToTask($entity, $view_mode, $langcode, $gender, $options, $context);
