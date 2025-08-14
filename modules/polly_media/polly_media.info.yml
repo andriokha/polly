@@ -4,5 +4,7 @@ description: 'Integrates Amazon Polly with media entities.'
 core_version_requirement: ^10.3 || ^11
 package: Amazon Polly
 dependencies:
+  - 'drupal:media'
   - 'polly:polly'
   - 'polly:polly_synthesis_task'
+  - 'entity:entity'
