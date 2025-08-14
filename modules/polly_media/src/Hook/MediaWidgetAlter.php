@@ -8,6 +8,7 @@ use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Entity\EntityFormInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
@@ -19,10 +20,13 @@ use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupal\Core\Utility\Error;
 use Drupal\media\Entity\MediaType;
 use Drupal\media\MediaInterface;
 use Drupal\polly_media\Plugin\media\Source\SynthesisTask;
 use Drupal\polly_media\TaskMediaFactory;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use function \iter\func\method;
 
 /**
@@ -40,10 +44,12 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
   use StringTranslationTrait;
 
   public function __construct(
-    protected AccountInterface $currentAccount,
-    protected EntityDisplayRepositoryInterface $entityDisplayRepository,
-    protected TaskMediaFactory $mediaFactory,
-    protected MessengerInterface $messenger,
+    protected readonly AccountInterface $currentAccount,
+    protected readonly EntityDisplayRepositoryInterface $entityDisplayRepository,
+    protected readonly TaskMediaFactory $mediaFactory,
+    #[Autowire(service: 'logger.channel.polly_media')]
+    protected readonly LoggerInterface $logger,
+    protected readonly MessengerInterface $messenger,
     TranslationInterface $string_translation,
   ) {
     $this->setStringTranslation($string_translation);
@@ -207,16 +213,23 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
 
     $media_field = $entity->get($media_field_name);
     $old_task_id = $media_to_task_id($media_field->entity);
-    $new_media = $this->mediaFactory->entityToMedia($entity, $view_mode, $media_bundle);
-    if ($old_task_id === NULL || $old_task_id !== $media_to_task_id($new_media)) {
-      $media_field->set(0, $new_media);
-      $entity->save();
+    try {
+      $new_media = $this->mediaFactory->entityToMedia($entity, $view_mode, $media_bundle);
+      if ($old_task_id === NULL || $old_task_id !== $media_to_task_id($new_media)) {
+        $media_field->set(0, $new_media);
+        $entity->save();
 
-      $context = [
-        '@entity_type' => $entity->getEntityType()->getSingularLabel(),
-        '%label' => $entity->label(),
-      ];
-      $this->messenger->addStatus($this->t("The @entity_type %label has been queued up for speech synthesis. It should be available shortly.", $context));
+        $context = [
+          '@entity_type' => $entity->getEntityType()->getSingularLabel(),
+          '%label' => $entity->label(),
+        ];
+        $this->messenger->addStatus($this->t("The @entity_type %label has been queued up for speech synthesis. It should be available shortly.", $context));
+      }
+    }
+    catch (\RuntimeException $exception) {
+      Error::logException($this->logger, $exception);
+      $context = ['%label' => $entity->label()];
+      $this->messenger->addError($this->t("There was a problem converting %label to speech. Please try again later.", $context));
     }
   }
 
