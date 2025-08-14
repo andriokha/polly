@@ -11,6 +11,7 @@ use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\WidgetInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
@@ -137,8 +138,11 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       '#weight' => 100,
     ];
 
+    $items = $context['items'];
+    assert($items instanceof FieldItemListInterface);
+
     // Hide the widget if the checkbox is checked.
-    $field_widget_complete_form['widget']['#states']['invisible'][':input[name="field_audio_content[polly_media_entity_to_speech]"]']['checked'] = TRUE;
+    $field_widget_complete_form['widget']['#states']['invisible'][":input[name=\"{$items->getName()}[polly_media_entity_to_speech]\"]"]['checked'] = TRUE;
   }
 
   /**
