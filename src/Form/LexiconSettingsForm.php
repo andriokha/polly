@@ -182,7 +182,7 @@ class LexiconSettingsForm extends ConfigFormBase {
 
     // Sort the lexicons by configured weight. Push any lexicons without a
     // configured weight to the bottom of the list.
-    $weights = array_flip($this->config('polly.settings')->get("lexicons.$language"));
+    $weights = array_flip($this->config('polly.settings')->get("lexicons.$language") ?? []);
     $get_weight = fn (Lexicon $lexicon): int => $weights[$lexicon->getName()] ?? -PHP_INT_MAX;
     uasort($language_lexicons, fn (Lexicon $a, Lexicon $b): int => $get_weight($a) <=> $get_weight($b));
 
