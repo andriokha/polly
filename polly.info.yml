@@ -5,6 +5,7 @@ package: Amazon Polly
 core_version_requirement: ^10 || ^11
 dependencies:
   - drupal:datetime
+  - drupal:file
   - drupal:link
   - drupal:options
   - aws:aws (2.x)

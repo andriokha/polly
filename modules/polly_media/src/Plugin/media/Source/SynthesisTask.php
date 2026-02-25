@@ -38,6 +38,8 @@ class SynthesisTask extends MediaSourceBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array<string, string|\Stringable>
    */
   public function getMetadataAttributes() {
     return [];

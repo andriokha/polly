@@ -8,7 +8,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\polly\EntityRenderer;
 use Drupal\polly\SynthesisTask\SynthesisTaskManager;
-use Drupal\polly\SynthesisTask\TaskSynthesizer;
+use Drupal\polly\SynthesisTask\SynthesisTaskOptions;
 use Drupal\polly_synthesis_task\Entity\Handler\SynthesisTaskStorageInterface;
 use Drupal\polly_synthesis_task\Entity\SynthesisTask;
 use Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface;
@@ -22,16 +22,16 @@ class TaskFactory {
    *   The entity renderer.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
+   * @param \Drupal\polly\Synthesis\SynthesisOptions $options
+   *   The options helper.
    * @param \Drupal\polly\SynthesisTask\SynthesisTaskManager $taskManager
    *   The task manager.
-   * @param \Drupal\polly\SynthesisTask\TaskSynthesizer $taskSynthesizer
-   *   The task synthesizer.
    */
   public function __construct(
     protected readonly EntityRenderer $entityRenderer,
     protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly SynthesisTaskOptions $options,
     protected readonly SynthesisTaskManager $taskManager,
-    protected readonly TaskSynthesizer $taskSynthesizer,
   ) {}
 
   /**
@@ -54,7 +54,7 @@ class TaskFactory {
    *   On API error.
    */
   public function textToTask(string $text, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
-    $options = $this->taskSynthesizer->requestOptions($text, $langcode, $gender, $options, $context);
+    $options = $this->options->options($text, $langcode, $gender, $options, $context);
     return $this->create($options);
   }
 
@@ -78,7 +78,7 @@ class TaskFactory {
    *   On API error.
    */
   public function htmlToTask(string $html, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
-    $options = $this->taskSynthesizer->htmlRequestOptions($html, $langcode, $gender, $options, $context);
+    $options = $this->options->htmlOptions($html, $langcode, $gender, $options, $context);
     return $this->create($options);
   }
 

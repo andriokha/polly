@@ -9,3 +9,9 @@ polly.settings.lexicons:
   description: Configure Amazon Polly lexicons.
   parent: polly.settings
   route_name: polly.settings.lexicons
+
+polly.settings.voices:
+  title: Voices
+  description: Configure Amazon Polly voices.
+  parent: polly.settings
+  route_name: polly.settings.voices

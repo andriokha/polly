@@ -25,6 +25,7 @@ class PollyKernelTestBase extends EntityKernelTestBase {
    */
   protected static $modules = [
     'system',
+    'file',
     'link',
     'aws',
     'polly',

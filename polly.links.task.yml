@@ -17,3 +17,7 @@ polly.setttings.lexicons:
   route_name: polly.settings.lexicons
   title: Lexicons
   parent_id: polly.settings
+polly.settings.voices:
+  route_name: polly.settings.voices
+  title: Voices
+  parent_id: polly.settings

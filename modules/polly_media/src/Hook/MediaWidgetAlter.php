@@ -218,10 +218,12 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       if ($media->getSource()->getPluginId() !== SynthesisTask::PLUGIN_ID) {
         return NULL;
       }
+      // @phpstan-ignore return.type
       return $media->getSource()->getSourceFieldValue($media);
     };
 
     $media_field = $entity->get($media_field_name);
+    // @phpstan-ignore argument.type
     $old_task_id = $media_to_task_id($media_field->entity);
     try {
       $new_media = $this->mediaFactory->entityToMedia($entity, $view_mode, $media_bundle);
@@ -255,7 +257,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
   /**
    * Gets media bundles using the synthesis task source.
    *
-   * @return array<string, string|\stringable>
+   * @return array<string, string|\Stringable>
    *   An associative array of bundle labels keyed by ID.
    */
   protected function getMediaBundleOptions(): array {
@@ -264,6 +266,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       ->condition('source', SynthesisTask::PLUGIN_ID)
       ->execute();
 
+    // @phpstan-ignore return.type
     return array_map(method('label'), MediaType::loadMultiple($media_types));
   }
 

@@ -30,12 +30,25 @@ polly.settings:
         s3_bucket:
           type: string
           label: Default S3 bucket
+          constraints:
+            Length:
+              min: 3
+              max: 63
+            Regex:
+              pattern: '/^[a-z\.-]+$/'
+              message: "The bucket name %value is invalid."
         s3_key_prefix:
           type: string
           label: Default S3 key prefix
+          constraints:
+            Length:
+              max: 982 # max key name length (1024) - suffix length (42)
     api_cache_duration:
       type: integer
       label: The API cache duration in seconds.
+      constraints:
+        Range:
+          min: 0
     lexicons:
       type: sequence
       label: Lexicon settings

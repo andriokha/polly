@@ -36,8 +36,11 @@ class SynthesisTaskStorage extends SqlContentEntityStorage implements SynthesisT
    */
   public static function createInstance(ContainerInterface $container, EntityTypeInterface $entity_type): static {
     $storage = parent::createInstance($container, $entity_type);
+    // @phpstan-ignore property.readOnlyAssignNotInConstructor
     $storage->configFactory = $container->get('config.factory');
+    // @phpstan-ignore property.readOnlyAssignNotInConstructor
     $storage->logger = $container->get('logger.channel.polly_synthesis_task');
+    // @phpstan-ignore property.readOnlyAssignNotInConstructor
     $storage->taskManager = $container->get(SynthesisTaskManager::class);
     return $storage;
   }
@@ -67,11 +70,13 @@ class SynthesisTaskStorage extends SqlContentEntityStorage implements SynthesisT
     if ($statuses) {
       $query->condition('status', array_map(property('value'), $statuses), 'IN');
     }
-    return $query->execute();
+    return array_values($query->execute());
   }
 
   /**
    * {@inheritdoc}
+   *
+   * @param list<\Drupal\polly_synthesis_task\Entity\SynthesisTaskInterface> $entities
    */
   public function delete(array $entities): void {
     parent::delete($entities);
@@ -80,6 +85,7 @@ class SynthesisTaskStorage extends SqlContentEntityStorage implements SynthesisT
       return;
     }
     try {
+      // @phpstan-ignore argument.type
       $this->taskManager->deleteByUrls(array_map(method('getOutputUri'), $entities));
     }
     catch (AggregateException $e) {

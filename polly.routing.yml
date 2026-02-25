@@ -14,10 +14,10 @@ polly.settings.lexicons:
   requirements:
     _permission: 'administer polly'
 
-polly.synthesize.callback:
-  path: '/polly/synthesize'
+polly.settings.voices:
+  path: '/admin/config/services/aws/polly/voices'
   defaults:
-    _controller: Drupal\polly\Controller\SynthesizeSpeechController::synthesizeSpeech
-  methods: [POST]
+    _title: 'Amazon Polly voices'
+    _form: Drupal\polly\Form\VoiceSettingsForm
   requirements:
     _permission: 'administer polly'

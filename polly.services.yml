@@ -12,11 +12,27 @@ services:
     factory: [ '@cache_factory', 'get' ]
     arguments: [ '%polly.cache_bin.api%' ]
 
+  Drupal\polly\Synthesis\CachingFileSynthesizerFactory: {}
+
+  polly.demo.synthesizer:
+    class: Drupal\polly\Synthesis\CachingFileSynthesizer
+    factory: ['@Drupal\polly\Synthesis\CachingFileSynthesizerFactory', get]
+    arguments:
+      $directory: 'temporary://polly/demo'
+
   Drupal\polly\SynthesisTask\SynthesisTaskManager:
     arguments:
       $client_factory: '@aws.client_factory'
 
   Drupal\polly\EntityRenderer: {}
+
+  Drupal\polly\Synthesis\Synthesizer:
+    arguments:
+      $client_factory: '@aws.client_factory'
+
+  Drupal\polly\Synthesis\SynthesisOptions: {}
+
+  Drupal\polly\SynthesisTask\SynthesisTaskOptions: {}
 
   Drupal\polly\SynthesisTask\TaskSynthesizer: {}
 

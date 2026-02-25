@@ -5,6 +5,9 @@
     "require": {
         "drupal/aws": "^2.0",
         "nikic/iter": "^2.4"
+    },
+    "require-dev": {
+        "drupal/ssml": "^1.0"
     }
 }
 

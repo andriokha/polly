@@ -11,6 +11,7 @@ use Drupal\Core\KeyValueStore\KeyValueExpirableFactoryInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Locale\CountryManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\polly\AwsClientTrait;
 use Drupal\polly\Event\GetVoiceEvent;
@@ -197,6 +198,7 @@ class VoiceManager implements VoiceManagerInterface {
    * {@inheritdoc}
    */
   public function getPreferredLongLangcode(VoiceEngine $engine, string $short_langcode): ?string {
+    /** @var list<string> $preferred_countries */
     $preferred_countries = $this->getConfig()->get("preferred_countries.$short_langcode");
     if (!$preferred_countries) {
       return NULL;
@@ -233,8 +235,13 @@ class VoiceManager implements VoiceManagerInterface {
    */
   public function getAllLanguageNames(?VoiceEngine $engine = NULL): array {
     $language_names = array_map(index(0), $this->languageManager->getStandardLanguageList());
+    $language_names= array_map(fn (string $label): TranslatableMarkup => new TranslatableMarkup($label), $language_names);
     $overrides = ['pt' => $this->t("Portuguese")];
-    $additions = ['arb' => $this->t("Arabic (Standard)")];
+    $additions = [
+      'arb' => $this->t("Arabic (Standard)"),
+      'cmn' => $this->t("Mandarin Chinese"),
+      'yue' => $this->t("Yue Chinese"),
+    ];
     $language_names = $overrides + $language_names + $additions;
     asort($language_names);
 

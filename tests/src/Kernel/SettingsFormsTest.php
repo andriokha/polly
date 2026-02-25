@@ -8,9 +8,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Ultra basic smoke test of the settings form.
+ * Ultra basic smoke test of the settings forms.
  */
-class SettingsFormTest extends PollyKernelTestBase {
+class SettingsFormsTest extends PollyKernelTestBase {
 
   /**
    * {@inheritdoc}
@@ -22,11 +22,16 @@ class SettingsFormTest extends PollyKernelTestBase {
    */
   public function testSettingsFormAnon(): void {
     $http_kernel = $this->container->get('http_kernel');
+
     $request = Request::create('/admin/config/services/aws/polly');
     $response = $http_kernel->handle($request);
     $this->assertEquals(Response::HTTP_FORBIDDEN, $response->getStatusCode());
 
     $request = Request::create('/admin/config/services/aws/polly/lexicons');
+    $response = $http_kernel->handle($request);
+    $this->assertEquals(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+
+    $request = Request::create('/admin/config/services/aws/polly/voices');
     $response = $http_kernel->handle($request);
     $this->assertEquals(Response::HTTP_FORBIDDEN, $response->getStatusCode());
   }
@@ -39,6 +44,10 @@ class SettingsFormTest extends PollyKernelTestBase {
     $http_kernel = $this->container->get('http_kernel');
 
     $request = Request::create('/admin/config/services/aws/polly');
+    $response = $http_kernel->handle($request);
+    $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
+
+    $request = Request::create('/admin/config/services/aws/polly/voices');
     $response = $http_kernel->handle($request);
     $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
     $this->assertStringContainsString('before you can configure Polly voices', $response->getContent());

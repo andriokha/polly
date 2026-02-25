@@ -30,6 +30,9 @@ interface SynthesisTaskStorageInterface extends SqlEntityStorageInterface {
    *   An array of task IDs.
    * @param list<\Drupal\polly\SynthesisTask\TaskStatus> $statuses
    *   An array of statuses to filter by.
+   *
+   * @return list<string>
+   *   An array of Drupal IDs.
    */
   public function getDrupalIdsFromTaskIds(array $task_ids, array $statuses = []): array;
 
