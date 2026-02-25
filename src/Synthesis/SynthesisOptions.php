@@ -7,6 +7,7 @@ namespace Drupal\polly\Synthesis;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\polly\Event\OptionsEvent;
+use Drupal\polly\Exception\VoiceNotFoundException;
 use Drupal\polly\HtmlProcessor;
 use Drupal\polly\Lexicon\LexiconManager;
 use Drupal\polly\Voice\VoiceEngine;
@@ -62,7 +63,9 @@ class SynthesisOptions {
    * @return mixed[]
    *   The options array.
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
    *   If no matching voice is available.
    * @throws \ValueError
    *   On an invalid engine name.
@@ -73,7 +76,7 @@ class SynthesisOptions {
     $engine = VoiceEngine::from($options['Engine']);
     $language_voices = $this->voiceManager->selectVoiceIds($engine, $gender, $langcode);
     if (!$language_voices) {
-      throw new \RuntimeException('No voices for language, engine and gender');
+      throw new VoiceNotFoundException('No voices for language, engine and gender');
     }
     if ($voice_id && !in_array($voice_id, $language_voices, TRUE)) {
       $voice_id = NULL;
@@ -122,8 +125,12 @@ class SynthesisOptions {
    * @return mixed[]
    *   The options array.
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
    *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
    */
   public function htmlOptions(string $html, string $langcode = NULL, ?string $gender, array $options, array $context = []): array {
     $text_type = $options['TextType'] ?? NULL;

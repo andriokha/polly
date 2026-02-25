@@ -51,10 +51,13 @@ class Synthesizer {
    * @return string
    *   The audio data.
    *
-   * @throws \RuntimeException
-   *   If the Polly client can't be retrieved.
-   * @throws \Aws\Exception\AwsException
-   *   On API error.
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
+
    */
   public function textToSpeech(string $text, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): string {
     $options = $this->options->options($text, $langcode, $gender, $options, $context);
@@ -80,10 +83,12 @@ class Synthesizer {
    * @return string
    *   The audio data.
    *
-   * @throws \RuntimeException
-   *   If the Polly client can't be retrieved.
-   * @throws \Aws\Exception\AwsException
-   *   On API error.
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
    */
   public function htmlToSpeech(string $html, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): string {
     $options = $this->options->htmlOptions($html, $langcode, $gender, $options, $context);

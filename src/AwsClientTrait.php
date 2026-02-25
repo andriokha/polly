@@ -8,6 +8,7 @@ use Aws\AwsClientInterface;
 use Aws\Polly\PollyClient;
 use Aws\S3\S3ClientInterface;
 use Drupal\aws\AwsClientFactoryInterface;
+use Drupal\polly\Exception\NoAwsClientException;
 
 /**
  * Provides helper methods for getting AWS clients for using Polly.
@@ -42,7 +43,7 @@ trait AwsClientTrait {
    *
    * @return \Aws\S3\S3ClientInterface
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
    *   If the client isn't available, eg. no configured AWS profile.
    */
   protected function getS3Client(): S3ClientInterface {
@@ -56,7 +57,7 @@ trait AwsClientTrait {
    *
    * @return \Aws\Polly\PollyClient
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
    *   If the client isn't available, eg. no configured AWS profile.
    */
   protected function getPollyClient(): PollyClient {
@@ -72,7 +73,12 @@ trait AwsClientTrait {
    *   The service to check.
    */
   private function hasAwsClient(string $service): bool {
-    return $this->awsClientFactory->getClient($service) !== FALSE;
+    try {
+      return $this->awsClientFactory->getClient($service) !== FALSE;
+    }
+    catch (\Throwable $e) {
+      return FALSE;
+    }
   }
 
   /**
@@ -81,13 +87,13 @@ trait AwsClientTrait {
    * @param string $service
    *   The service to check.
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
    *   If the client isn't available, eg. no configured AWS profile.
    */
   private function getAwsClient(string $service): AwsClientInterface {
     $client = $this->awsClientFactory->getClient($service);
     if (!$client) {
-      throw new \RuntimeException("Couldn't get $service client.");
+      throw new NoAwsClientException("Couldn't get $service client.");
     }
     assert($client instanceof AwsClientInterface);
     return $client;

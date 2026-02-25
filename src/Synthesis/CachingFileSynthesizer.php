@@ -62,11 +62,12 @@ class CachingFileSynthesizer {
    * @return string
    *   The audio data.
    *
-   * @throws \RuntimeException
-   *   - If the Polly client can't be retrieved.
-   *   - If the directory can't be prepared.
-   * @throws \Aws\Exception\AwsException
-   *   On API error.
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
    */
   public function textToFile(string $text, int $file_status = FileInterface::STATUS_PERMANENT, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): FileInterface {
     $options = $this->options->options($text, $langcode, $gender, $options, $context);

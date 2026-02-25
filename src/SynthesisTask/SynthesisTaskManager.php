@@ -42,7 +42,7 @@ class SynthesisTaskManager {
    * @return array
    *   The speech synthesis task array.
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
    *   If the Polly client can't be retrieved.
    * @throws \Aws\Exception\AwsException
    *   On API error.
@@ -59,7 +59,7 @@ class SynthesisTaskManager {
    * @param list<string> $urls
    *   An array of URLs.
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\NoAwsClientException
    *   On failure to get the S3 client.
    * @throws \Drupal\polly\Exception\AggregateException<\InvalidArgumentException|\Aws\Exception\AwsException>
    *   On exceptions parsing the URLs or deleting the objects.
@@ -113,6 +113,9 @@ class SynthesisTaskManager {
    *   An indexed array containing:
    *   - the bucket name;
    *   - the object key.
+   *
+   * @throws \InvalidArgumentException
+   *   If the URL can't be parsed.
    */
   protected function parseS3Url(string $url): array {
     $pieces = parse_url($url);

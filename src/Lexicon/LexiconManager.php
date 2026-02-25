@@ -55,6 +55,9 @@ class LexiconManager {
    *
    * @return array<string, Lexicon>
    *   An associative array of lexicons keyed by name.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   * @throws \Aws\Exception\AwsException
    */
   public function getLexicons(): array {
     $cache = $this->cache->get(static::CACHE_KEY_GET_LEXICONS);

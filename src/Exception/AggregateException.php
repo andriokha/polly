@@ -12,7 +12,7 @@ namespace Drupal\polly\Exception;
  *
  * @template T of \Exception
  */
-class AggregateException extends \Exception {
+class AggregateException extends \Exception implements PollyExceptionInterface {
 
   /**
    * The contained exceptions.

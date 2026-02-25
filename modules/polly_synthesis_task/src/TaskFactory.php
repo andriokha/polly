@@ -48,10 +48,12 @@ class TaskFactory {
    * @param array<mixed> $context
    *   The context array.
    *
-   * @throws \RuntimeException
-   *   If the client can't be found
-   * @throws \Aws\Exception\AwsException
-   *   On API error.
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
    */
   public function textToTask(string $text, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
     $options = $this->options->options($text, $langcode, $gender, $options, $context);
@@ -72,10 +74,12 @@ class TaskFactory {
    * @param array<mixed> $context
    *   The context array.
    *
-   * @throws \RuntimeException
-   *   If the client can't be found
-   * @throws \Aws\Exception\AwsException
-   *   On API error.
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is available.
+   * @throws \ValueError
+   *   On an invalid engine name.
    */
   public function htmlToTask(string $html, ?string $langcode = NULL, ?string $gender = NULL, array $options = [], array $context = []): SynthesisTaskInterface {
     $options = $this->options->htmlOptions($html, $langcode, $gender, $options, $context);

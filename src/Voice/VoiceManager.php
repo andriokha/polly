@@ -15,6 +15,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\polly\AwsClientTrait;
 use Drupal\polly\Event\GetVoiceEvent;
+use Drupal\polly\Exception\VoiceNotFoundException;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use function iter\flatten;
 use function iter\func\index;
@@ -85,7 +86,7 @@ class VoiceManager implements VoiceManagerInterface {
    * {@inheritdoc}
    */
   public function getVoice(string $id): Voice {
-    return $this->getVoices()[$id] ?? throw new \RuntimeException("Voice '$id' doesn't exist.");
+    return $this->getVoices()[$id] ?? throw new VoiceNotFoundException("Voice '$id' doesn't exist.");
   }
 
   /**
@@ -114,7 +115,7 @@ class VoiceManager implements VoiceManagerInterface {
 
     $voices = $this->selectVoices($engine, $gender, $langcode);
     if (!count($voices)) {
-      throw new \RuntimeException("Couldn't find a $gender voice for the '{$engine->value}' engine using langcode $langcode.");
+      throw new VoiceNotFoundException("Couldn't find a $gender voice for the '{$engine->value}' engine using langcode $langcode.");
     }
 
     // If $langcode is short, get the preferred long langcode.

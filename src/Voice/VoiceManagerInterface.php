@@ -22,8 +22,10 @@ interface VoiceManagerInterface {
    * @return \Drupal\polly\Voice\Voice
    *   The voice
    *
-   * @throws \RuntimeException
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
    *   If the voice doesn't exist.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function getVoice(string $id): Voice;
 
@@ -38,6 +40,11 @@ interface VoiceManagerInterface {
    *   The preferred langcode if any.
    * @param mixed[] $context
    *   The context array.
+   *
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is found.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function selectVoiceId(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL, array $context = []): string;
 
@@ -52,6 +59,13 @@ interface VoiceManagerInterface {
    *   The preferred langcode if any.
    * @param mixed[] $context
    *   The context array.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *    If there's no AWS client correctly configured.
+   * @throws \Drupal\polly\Exception\VoiceNotFoundException
+   *   If no matching voice is found.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function selectVoice(VoiceEngine $engine, ?string $gender = null, ?string $langcode = NULL, array $context = []): Voice;
 
@@ -67,6 +81,11 @@ interface VoiceManagerInterface {
    *
    * @return array<string, \Drupal\polly\Voice\Voice>
    *   An associative array of voices keyed by ID.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function selectVoices(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL): array;
 
@@ -82,6 +101,11 @@ interface VoiceManagerInterface {
    *
    * @return list<string>
    *   An indexed array of voice IDs.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function selectVoiceIds(VoiceEngine $engine, ?string $gender = NULL, ?string $langcode = NULL): array ;
 
@@ -93,8 +117,10 @@ interface VoiceManagerInterface {
    *
    * @return array<string, \Drupal\polly\Voice\Voice>
    *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
    * @throws \Aws\Exception\AwsException
-   *   On error
+   *   On AWS error.
    */
   public function getVoices(?VoiceEngine $engine = NULL): array ;
 
@@ -106,6 +132,11 @@ interface VoiceManagerInterface {
    *
    * @return list<string>
    *   An indexed array of languages.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function getAllLanguages(?VoiceEngine $engine = NULL): array;
 
@@ -119,6 +150,11 @@ interface VoiceManagerInterface {
    *
    * @return string|null
    *   The long langcode if there's a preference; NULL otherwise.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function getPreferredLongLangcode(VoiceEngine $engine, string $short_langcode): ?string;
 
@@ -130,6 +166,11 @@ interface VoiceManagerInterface {
    *
    * @return list<string>
    *   An indexed array of language codes.
+   *
+   * @throws \Drupal\polly\Exception\NoAwsClientException
+   *   If there's no AWS client correctly configured.
+   * @throws \Aws\Exception\AwsException
+   *   On AWS error.
    */
   public function getAllLanguageCodes(?VoiceEngine $engine = NULL): array;
 

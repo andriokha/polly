@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Drupal\polly\Form;
 
+use Aws\Exception\AwsException;
 use Drupal\aws\AwsClientFactoryInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\DependencyInjection\AutowireTrait;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\ConfigTarget;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\Core\Utility\Error;
 use Drupal\polly\AwsClientTrait;
 use Drupal\polly\Voice\VoiceEngine;
 use Drupal\polly\Voice\VoiceManagerInterface;
@@ -28,6 +31,8 @@ final class SettingsForm extends ConfigFormBase {
   /**
    * Creates the form.
    *
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler service.
    * @param \Drupal\polly\Voice\VoiceManagerInterface $voiceManager
    *   The voice manager.
    * @param \Drupal\aws\AwsClientFactoryInterface $client_factory
@@ -38,6 +43,7 @@ final class SettingsForm extends ConfigFormBase {
    *   The typed config manager.
    */
   public function __construct(
+    protected readonly ModuleHandlerInterface $moduleHandler,
     protected readonly VoiceManagerInterface $voiceManager,
     #[Autowire(service: 'aws.client_factory')]
     AwsClientFactoryInterface $client_factory,
@@ -206,7 +212,20 @@ final class SettingsForm extends ConfigFormBase {
       return $form;
     }
 
-    $this->addPreferredCountriesForm($form);
+    try {
+      $this->addPreferredCountriesForm($form);
+    }
+    catch (AwsException $e) {
+      Error::logException($this->logger('polly'), $e);
+      if ($this->moduleHandler->moduleExists('dblog') && $this->currentUser()->hasPermission('access site reports')) {
+        $context = [':url' => Url::fromRoute('dblog.overview')->toString()];
+        $message = $this->t('There was an error reading data from the API. <a href=":url">See the log</a> for details.', $context);
+      }
+      else {
+        $message = $this->t('There was an error reading data from the API.');
+      }
+      $this->messenger()->addError($message);
+    }
     return $form;
   }
 
