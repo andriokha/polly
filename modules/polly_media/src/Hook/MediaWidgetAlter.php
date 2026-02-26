@@ -20,14 +20,20 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Utility\Error;
 use Drupal\media\Entity\MediaType;
 use Drupal\media\MediaInterface;
+use Drupal\polly\Event\GetLanguageEvent;
+use Drupal\polly\Voice\Voice;
+use Drupal\polly\Voice\VoiceEngine;
+use Drupal\polly\Voice\VoiceManagerInterface;
 use Drupal\polly_media\Plugin\media\Source\SynthesisTask;
 use Drupal\polly_media\TaskMediaFactory;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use function \iter\func\method;
 
 /**
@@ -98,13 +104,82 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       '#default_value' => $plugin->getThirdPartySetting('polly_media', 'media_bundle'),
     ];
 
+    $element['select_voice'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t("Allow content editors to choose the voice"),
+      '#default_value' => $plugin->getThirdPartySetting('polly_media', 'select_voice'),
+      '#description' => $this->t("If checked, content editors will have a choice of voices to use when saving content for synthesis."),
+    ];
+
+    // @todo Group voices by language.
+    // @todo Add select all.
+    $wrapper_id = 'select_voice_voices';
+    $element['select_voice_engine'] = [
+      '#type' => 'radios',
+      '#title' => $this->t("Engine"),
+      '#options' => VoiceEngine::options(),
+      '#required' => TRUE,
+      '#default_value' => $plugin->getThirdPartySetting('polly_media', 'select_voice_engine'),
+      '#ajax' => [
+        'callback' => [static::class, 'selectVoiceEngineAjax'],
+        'wrapper' => $wrapper_id,
+      ]
+    ];
+
     // Is there a neater way to do this?
-    $element_name = "fields[{$field_definition->getName()}][settings_edit_form][third_party_settings][polly_media][allow_synthesis]";
+    $pieces = ['fields', $field_definition->getName(), 'settings_edit_form', 'third_party_settings', 'polly_media'];
+//    $get_name = fn (string $field): string => "fields[{$field_definition->getName()}][settings_edit_form][third_party_settings][polly_media][$field]";
+    $get_name = fn (string $field): string => "{$pieces[0]}[" . implode('][', array_slice([...$pieces, $field], 1)) . "]";
+
+    $element_name = $get_name('allow_synthesis');
     $element['view_mode']['#states']['invisible'][":input[name=\"$element_name\"]"]['checked'] = FALSE;
     $element['media_bundle']['#states']['invisible'][":input[name=\"$element_name\"]"]['checked'] = FALSE;
+    $element['select_voice']['#states']['invisible'][":input[name=\"$element_name\"]"]['checked'] = FALSE;
+    $element['select_voice_engine']['#states']['invisible'][':input[name="' . $get_name('select_voice') . '"]']['checked'] = FALSE;
+
+    $get_value = fn (string $name): mixed =>  $form_state->getValue([...$pieces, $name]);
+    $engine = $get_value('select_voice_engine') ?? $plugin->getThirdPartySetting('polly_media', 'select_voice_engine');
+    $vm = \Drupal::service(VoiceManagerInterface::class);
+    assert($vm instanceof VoiceManagerInterface);
+    if ($engine) {
+      $voices = $vm->getVoices(VoiceEngine::from($engine));
+      $element['select_voice_voices'] = [
+        '#type' => 'checkboxes',
+        '#title' => $this->t("Voices"),
+        '#required' => TRUE,
+        '#default_value' => $plugin->getThirdPartySetting('polly_media', 'select_voice_voices'),
+        '#element_validate' => [[static::class, 'elementValidateFilter']],
+        '#options' => array_map(fn (Voice $voice): TranslatableMarkup => $this->t("@voice - @language (@gender)", ['@voice' => $voice->getId(), '@language' => $voice->getPrimaryLanguageCode(), '@gender' => $voice->getGender()]), $voices),
+        '#theme_wrappers' => [
+          'container' => [
+            '#attributes' => ['id' => [$wrapper_id]],
+          ],
+        ],
+      ];
+    }
+    else {
+      $element['select_voice_voices'] = [
+        '#type' => 'container',
+        '#attributes' => ['id' => $wrapper_id],
+      ];
+    }
 
     return $element;
   }
+
+  public static function selectVoiceEngineAjax(array $form, FormStateInterface $form_state): array {
+    $parents = array_slice($form_state->getTriggeringElement()['#array_parents'], 0, -2);
+    return NestedArray::getValue($form, [...$parents, 'select_voice_voices']);
+  }
+
+  /**
+   * Form element validation handler; Filters the #value property of an element.
+   */
+  public static function elementValidateFilter(&$element, FormStateInterface $form_state): void {
+    $element['#value'] = array_filter($element['#value']);
+    $form_state->setValueForElement($element, $element['#value']);
+  }
+
 
   /**
    * Implements hook_field_widget_complete_form_alter().
@@ -136,7 +211,8 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
     /** @var EntityReferenceFieldItemListInterface<\Drupal\media\MediaInterface> */
     $items = $context['items'];
     $translation_context = ['@type' => $entity->getEntityType()->getSingularLabel()];
-    $field_widget_complete_form['polly_media_entity_to_speech'] = [
+    $field_widget_complete_form['polly_media']['#weight'] = 100;
+    $field_widget_complete_form['polly_media']['polly_media_entity_to_speech'] = [
       '#type' => 'checkbox',
       '#title' => $this->t("Convert to speech"),
       '#description' => $this->t("Check this to automatically generate an audio file from the updated @type when you save.", $translation_context),
@@ -146,11 +222,44 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       '#element_validate' => [[static::class, 'entityToSpeechElementValidate']],
       '#view_mode' => $widget->getThirdPartySetting('polly_media', 'view_mode'),
       '#media_bundle' => $widget->getThirdPartySetting('polly_media', 'media_bundle'),
-      '#weight' => 100,
+//      '#weight' => 100,
     ];
 
     $items = $context['items'];
     assert($items instanceof FieldItemListInterface);
+
+    if ($widget->getThirdPartySetting('polly_media', 'select_voice')) {
+      $entity = $items->getEntity();
+      $event = new GetLanguageEvent($items->getLangcode(), [
+        'field' => $items,
+        'entity' => [$entity->getEntityTypeId() => $entity],
+      ]);
+      $event_dispatcher = \Drupal::service('event_dispatcher');
+      assert($event_dispatcher instanceof EventDispatcherInterface);
+      $event_dispatcher->dispatch($event);
+      $language = $event->langcode;
+
+      $voices = $widget->getThirdPartySetting('polly_media', 'select_voice_voices');
+      $vm = \Drupal::service(VoiceManagerInterface::class);
+      assert($vm instanceof VoiceManagerInterface);
+      $voices = array_map(fn (string $voice_id): Voice => $vm->getVoice($voice_id), $voices);
+      $voices = array_filter($voices, fn (Voice $voice): bool => $voice->supportsLanguage($language));
+      $options = array_map(fn (Voice $voice): TranslatableMarkup => $this->t("@name (@gender)", ['@name' => $voice->getId(), '@gender' => $voice->getGender()]), $voices);
+      $field_widget_complete_form['polly_media']['polly_media_voice'] = [
+        '#type' => 'radios',
+        '#title' => $this->t("Voice"),
+        '#required' => TRUE,
+        '#options' => $options,
+        '#parents' => [...$field_widget_complete_form['widget']['#parents'], 'polly_media_voice'],
+        '#states' => [
+          'visible' => [
+            ":input[name=\"{$items->getName()}[polly_media_entity_to_speech]\"]" => [
+              'checked' => TRUE,
+            ],
+          ],
+        ],
+      ];
+    }
 
     // Hide the widget if the checkbox is checked.
     $field_widget_complete_form['widget']['#states']['invisible'][":input[name=\"{$items->getName()}[polly_media_entity_to_speech]\"]"]['checked'] = TRUE;
@@ -182,16 +291,20 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
   public static function entityToSpeechElementValidate(array &$element, FormStateInterface &$form_state, array &$complete_form): void {
     // If the button was checked,
     if ($form_state->getValue($element['#parents'])) {
-      $form_state->set('polly_media_entity_to_speech', [
+      $voice_parents = [...array_slice($element['#parents'], 0, -1), 'polly_media_voice'];
+      $value = [
         $element['#field_name'],
         $element['#view_mode'],
-        $element['#media_bundle']
-      ]);
+        $element['#media_bundle'],
+        $form_state->getValue($voice_parents),
+      ];
+      $form_state->set('polly_media_entity_to_speech', $value);
     }
-    // Clean up after ourselves: the checkbox value shouldn't be processed
+    // Clean up after ourselves: the extra values shouldn't be processed
     // further.
     $values = $form_state->getValues();
     NestedArray::unsetValue($values, $element['#parents']);
+    NestedArray::unsetValue($values, $voice_parents);
     $form_state->setValues($values);
   }
 
@@ -204,7 +317,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       return;
     }
     /** @var array{string, string, string} $entity_to_speech */
-    [$media_field_name, $view_mode, $media_bundle] = $entity_to_speech;
+    [$media_field_name, $view_mode, $media_bundle, $voice_id] = $entity_to_speech;
 
     $form_object = $form_state->getFormObject();
     assert($form_object instanceof EntityFormInterface);
@@ -226,7 +339,8 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
     // @phpstan-ignore argument.type
     $old_task_id = $media_to_task_id($media_field->entity);
     try {
-      $new_media = $this->mediaFactory->entityToMedia($entity, $view_mode, $media_bundle);
+      $options = ['VoiceId' => $voice_id];
+      $new_media = $this->mediaFactory->entityToMedia($entity, $view_mode, $media_bundle, options: $options);
       if ($old_task_id === NULL || $old_task_id !== $media_to_task_id($new_media)) {
         $media_field->set(0, $new_media);
         $entity->save();

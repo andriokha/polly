@@ -2,7 +2,7 @@ field.widget.third_party.polly_media:
   type: mapping
   mapping:
     allow_synthesis:
-      type: bool
+      type: boolean
       label: Whether to support speech synthesis to populate the field.
     view_mode:
       type: string
@@ -10,6 +10,18 @@ field.widget.third_party.polly_media:
     media_bundle:
       type: string
       label: The media bundle to create with speech synthesis.
+    select_voice:
+      type: boolean
+      label: Whether the voice can be chosen by the content editor.
+    select_voice_engine:
+      type: string
+      label: The voice engine to restrict to if allowing editors to choose.
+    select_voice_voices:
+      type: sequence
+      label: The voices to restrict to if allowing editors to choose.
+      sequence:
+        type: string
+        label: The voice ID.
 
 media.source.polly:
   type: media.source.field_aware

@@ -84,6 +84,10 @@ final class Voice {
     return $this->gender;
   }
 
+  public function getPrimaryLanguageCode(): string {
+    return $this->languageCode;
+  }
+
   /**
    * Gets all the lanuage codes supported by the voice.
    *
