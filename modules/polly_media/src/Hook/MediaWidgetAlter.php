@@ -59,6 +59,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
     protected readonly LoggerInterface $logger,
     protected readonly MessengerInterface $messenger,
     TranslationInterface $string_translation,
+    protected readonly VoiceManagerInterface $voiceManager,
   ) {
     $this->setStringTranslation($string_translation);
   }
@@ -128,7 +129,6 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
 
     // Is there a neater way to do this?
     $pieces = ['fields', $field_definition->getName(), 'settings_edit_form', 'third_party_settings', 'polly_media'];
-//    $get_name = fn (string $field): string => "fields[{$field_definition->getName()}][settings_edit_form][third_party_settings][polly_media][$field]";
     $get_name = fn (string $field): string => "{$pieces[0]}[" . implode('][', array_slice([...$pieces, $field], 1)) . "]";
 
     $element_name = $get_name('allow_synthesis');
@@ -139,17 +139,33 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
 
     $get_value = fn (string $name): mixed =>  $form_state->getValue([...$pieces, $name]);
     $engine = $get_value('select_voice_engine') ?? $plugin->getThirdPartySetting('polly_media', 'select_voice_engine');
-    $vm = \Drupal::service(VoiceManagerInterface::class);
-    assert($vm instanceof VoiceManagerInterface);
+    $languages = $this->voiceManager->getAllLanguageNames();
     if ($engine) {
-      $voices = $vm->getVoices(VoiceEngine::from($engine));
+      $voices = $this->voiceManager->getVoices(VoiceEngine::from($engine));
+      $countries = $this->voiceManager->getAllCountryNames();
+      $parse_language_code = function (string $language_code) use ($languages, $countries): TranslatableMarkup {
+        [$language, $country] = explode('-', $language_code);
+        return new TranslatableMarkup('@language (@country)', [
+          '@language' => $languages[$language],
+          '@country' => $countries[$country]
+        ]);
+      };
+      $options = array_map(fn(Voice $voice): TranslatableMarkup => $this->t("@voice - @language - @gender", [
+        '@voice' => $voice->getId(),
+        '@language' => $parse_language_code($voice->getPrimaryLanguageCode()),
+        '@gender' => $voice->getGender()
+      ]), $voices);
+      $by_language = fn(TranslatableMarkup $a, TranslatableMarkup $b): int
+        => $a->getArguments()['@language'] <=> $b->getArguments()['@language'];
+      uasort($options, $by_language);
+
       $element['select_voice_voices'] = [
         '#type' => 'checkboxes',
         '#title' => $this->t("Voices"),
         '#required' => TRUE,
         '#default_value' => $plugin->getThirdPartySetting('polly_media', 'select_voice_voices'),
         '#element_validate' => [[static::class, 'elementValidateFilter']],
-        '#options' => array_map(fn (Voice $voice): TranslatableMarkup => $this->t("@voice - @language (@gender)", ['@voice' => $voice->getId(), '@language' => $voice->getPrimaryLanguageCode(), '@gender' => $voice->getGender()]), $voices),
+        '#options' => $options,
         '#theme_wrappers' => [
           'container' => [
             '#attributes' => ['id' => [$wrapper_id]],
@@ -222,13 +238,23 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       '#element_validate' => [[static::class, 'entityToSpeechElementValidate']],
       '#view_mode' => $widget->getThirdPartySetting('polly_media', 'view_mode'),
       '#media_bundle' => $widget->getThirdPartySetting('polly_media', 'media_bundle'),
-//      '#weight' => 100,
     ];
 
     $items = $context['items'];
     assert($items instanceof FieldItemListInterface);
 
     if ($widget->getThirdPartySetting('polly_media', 'select_voice')) {
+      $media = $items->entity;
+      if ($media) {
+        $source = $media->getSource();
+        assert($source instanceof SynthesisTask);
+        $task = $source->getTask($media);
+        if ($task && !$task->get('payload')->isEmpty()) {
+          $payload = json_decode($task->get('payload')->value, TRUE);
+        }
+        $voice_id = $payload['VoiceId'];
+      }
+
       $entity = $items->getEntity();
       $event = new GetLanguageEvent($items->getLangcode(), [
         'field' => $items,
@@ -240,9 +266,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       $language = $event->langcode;
 
       $voices = $widget->getThirdPartySetting('polly_media', 'select_voice_voices');
-      $vm = \Drupal::service(VoiceManagerInterface::class);
-      assert($vm instanceof VoiceManagerInterface);
-      $voices = array_map(fn (string $voice_id): Voice => $vm->getVoice($voice_id), $voices);
+      $voices = array_map(fn (string $voice_id): Voice => $this->voiceManager->getVoice($voice_id), $voices);
       $voices = array_filter($voices, fn (Voice $voice): bool => $voice->supportsLanguage($language));
       $options = array_map(fn (Voice $voice): TranslatableMarkup => $this->t("@name (@gender)", ['@name' => $voice->getId(), '@gender' => $voice->getGender()]), $voices);
       $field_widget_complete_form['polly_media']['polly_media_voice'] = [
@@ -250,6 +274,7 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
         '#title' => $this->t("Voice"),
         '#required' => TRUE,
         '#options' => $options,
+        '#default_value' => $voice_id ?? NULL,
         '#parents' => [...$field_widget_complete_form['widget']['#parents'], 'polly_media_voice'],
         '#states' => [
           'visible' => [
