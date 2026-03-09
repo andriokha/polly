@@ -78,9 +78,6 @@ class SynthesisOptions {
     if (!$language_voices) {
       throw new VoiceNotFoundException('No voices for language, engine and gender');
     }
-    if ($voice_id && !in_array($voice_id, $language_voices, TRUE)) {
-      $voice_id = NULL;
-    }
     if (!$voice_id) {
       $voice_id = $this->voiceManager->selectVoiceId($engine, $gender, $langcode, $context);
     }
