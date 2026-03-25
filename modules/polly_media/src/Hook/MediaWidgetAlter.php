@@ -266,18 +266,27 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
       $language = $event->langcode;
 
       $voices = $widget->getThirdPartySetting('polly_media', 'select_voice_voices');
+      // Allow the current voice even if it wouldn't normally to make a nicer
+      // life for content editors after changing voice settings.
+      if (isset($voice_id)) {
+        $voices[$voice_id] = $voice_id;
+      }
       $voices = array_map(fn (string $voice_id): Voice => $this->voiceManager->getVoice($voice_id), $voices);
       $voices = array_filter($voices, fn (Voice $voice): bool => $voice->supportsLanguage($language));
       $options = array_map(fn (Voice $voice): TranslatableMarkup => $this->t("@name (@gender)", ['@name' => $voice->getId(), '@gender' => $voice->getGender()]), $voices);
       $field_widget_complete_form['polly_media']['polly_media_voice'] = [
         '#type' => 'radios',
         '#title' => $this->t("Voice"),
-        '#required' => TRUE,
         '#options' => $options,
-        '#default_value' => $voice_id ?? NULL,
+        '#default_value' => $voice_id ?? array_key_first($options),
         '#parents' => [...$field_widget_complete_form['widget']['#parents'], 'polly_media_voice'],
         '#states' => [
           'visible' => [
+            ":input[name=\"{$items->getName()}[polly_media_entity_to_speech]\"]" => [
+              'checked' => TRUE,
+            ],
+          ],
+          'required' => [
             ":input[name=\"{$items->getName()}[polly_media_entity_to_speech]\"]" => [
               'checked' => TRUE,
             ],
@@ -315,21 +324,30 @@ class MediaWidgetAlter implements ContainerInjectionInterface {
    */
   public static function entityToSpeechElementValidate(array &$element, FormStateInterface &$form_state, array &$complete_form): void {
     // If the button was checked,
+    $voice_parents = NULL;
     if ($form_state->getValue($element['#parents'])) {
       $voice_parents = [...array_slice($element['#parents'], 0, -1), 'polly_media_voice'];
+      $voice_id = $form_state->getValue($voice_parents);
       $value = [
         $element['#field_name'],
         $element['#view_mode'],
         $element['#media_bundle'],
-        $form_state->getValue($voice_parents),
+        $voice_id,
       ];
+      // We try to require the voice field when it's visible client-side, but we
+      // should enforce it server-side.
+      if ($voice_id === NULL) {
+        $form_state->setErrorByName(implode('][', $voice_parents), t("You must choose a voice"));
+      }
       $form_state->set('polly_media_entity_to_speech', $value);
     }
     // Clean up after ourselves: the extra values shouldn't be processed
     // further.
     $values = $form_state->getValues();
     NestedArray::unsetValue($values, $element['#parents']);
-    NestedArray::unsetValue($values, $voice_parents);
+    if ($voice_parents) {
+      NestedArray::unsetValue($values, $voice_parents);
+    }
     $form_state->setValues($values);
   }
 
